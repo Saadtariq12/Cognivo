@@ -2,7 +2,7 @@ import dotenv from "dotenv"
 dotenv.config();
 import evaluatorAgentPrompt from "../AgentsPrompts/evaluatorAgent.prompt.js";
 import { GoogleGenAI } from "@google/genai";
-import {generateWithOllama} from "../LLM/ollamaService.js"
+// import {generateWithOllama} from "../LLM/ollamaService.js"
 const ai = new GoogleGenAI({
   apiKey: process.env.EVALUATOR_API_KEY,
 });
@@ -57,9 +57,16 @@ const evaluateAnswer = async ({
         ${runtimeContext}
         `;
         
-            const response = generateWithOllama(prompt);
-
-            const generatedEvaluation = JSON.parse(response.message.content);
+            // const response = generateWithOllama(prompt);
+            // const generatedEvaluation = JSON.parse(response.message.content);
+            const response = await ai.models.generateContent({
+              model: "gemini-3.5-flash",
+              contents: prompt,
+              config: {
+                responseMimeType: "application/json",
+              },
+            });
+            const generatedEvaluation = JSON.parse(response.text);
         
             return generatedEvaluation;
         

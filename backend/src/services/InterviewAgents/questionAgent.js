@@ -1,7 +1,7 @@
 import dotenv from "dotenv";
 dotenv.config();
 import { GoogleGenAI } from "@google/genai";
-import {generateWithOllama} from "../LLM/ollamaService.js"
+// import { generateWithOllama } from "../LLM/ollamaService.js";
 import questionAgentPrompt from "../AgentsPrompts/questionAgent.prompt.js";
 
 const ai = new GoogleGenAI({
@@ -53,7 +53,7 @@ const generateQuestion = async ({
     ${JSON.stringify(previousQuestionAndAnswer || [])}
     `;
 
-        const prompt = `
+    const prompt = `
     ${questionAgentPrompt}
 
     Here is the current interview context:
@@ -61,9 +61,18 @@ const generateQuestion = async ({
     ${runtimeContext}
     `;
 
-    const response = await generateWithOllama(prompt);
+    // const response = await generateWithOllama(prompt);
+    // const generatedQuestion = JSON.parse(response.message.content);
 
-    const generatedQuestion = JSON.parse(response.message.content); 
+    const response = await ai.models.generateContent({
+      model: "gemini-3.5-flash",
+      contents: prompt,
+      config: {
+        responseMimeType: "application/json",
+      },
+    });
+
+    const generatedQuestion = JSON.parse(response.text);
 
     return generatedQuestion;
   } catch (error) {

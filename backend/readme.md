@@ -7,18 +7,22 @@ It uses specialized AI agents to generate questions, evaluate candidate answers,
 ## Tech Stack
 
 **Backend**
+
 - Node.js
 - Express.js
 - JavaScript
 
 **Database**
+
 - Supabase
 - PostgreSQL
 
 **AI**
+
 - Gemini 3.5 flash
 
 **Other Tools**
+
 - React, Vite, TypeScript (frontend)
 - Brevo (invitation emails)
 - Redis (planned)
@@ -42,6 +46,7 @@ Cognivo uses specialized agents, each responsible for a particular task.
 ### 1. Question Agent
 
 Generates the next interview question using:
+
 - Candidate introduction, projects, and skills
 - Job requirements
 - Current interview stage
@@ -52,6 +57,7 @@ It returns a question along with its intent, topic, and difficulty.
 ### 2. Evaluator Agent
 
 Evaluates the candidate's answer and returns information such as:
+
 - Correctness
 - Concepts covered and missing
 - Demonstrated skills
@@ -64,6 +70,7 @@ Evaluates the candidate's answer and returns information such as:
 ### 3. Context Extractor Agent
 
 Processes the candidate's introductory answer and extracts:
+
 - Introduction
 - Projects
 - Skills
@@ -75,6 +82,7 @@ This information is stored and used during the interview.
 Generates an overall assessment using the candidate's information, job requirements, interview answers, and evaluations.
 
 The assessment includes:
+
 - Technical score
 - Communication score
 - Problem-solving score
@@ -118,12 +126,12 @@ Continue Interview       Finish Interview
 
 The backend controls the workflow rather than allowing individual agents to manage the entire interview.
 
-
 ## Database
 
 Cognivo uses Supabase with PostgreSQL.
 
 The database stores:
+
 - Recruiter profiles
 - Candidate information
 - Interviews and job requirements
@@ -227,7 +235,6 @@ npm start
 
 ### Implemented
 
-- Recruiter authentication
 - Candidate invitation and email verification
 - Interview creation and invitation workflow
 - Text-based interview flow

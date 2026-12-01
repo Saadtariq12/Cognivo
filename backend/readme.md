@@ -1,260 +1,180 @@
-# AI Interview System — Backend
+# Cognivo — Backend
 
-An AI-powered interview backend that conducts dynamic, context-aware interviews based on candidate information and job requirements.
+Cognivo is an AI-powered interview system that conducts dynamic interviews based on candidate information and job requirements.
 
-The system uses multiple AI agents to generate interview questions, evaluate candidate responses, extract candidate context, and produce a final interview assessment.
-
-> **Current Status:** Backend MVP under development. The core AI interview flow is implemented and currently being tested through Postman.
-
----
-
-## Overview
-
-The AI Interview System is designed to simulate a structured interview while dynamically adapting questions according to:
-
-- Candidate introduction
-- Candidate skills
-- Candidate projects
-- Job requirements
-- Previous interview questions and answers
-- Current interview stage
-- Current topic
-- Question difficulty
-- Previous answer evaluation
-
-Instead of following a fixed list of questions, the system determines what should be asked next based on the ongoing interview.
-
-The AI-generated assessment is intended to provide decision-support information to recruiters rather than make autonomous hiring decisions.
-
----
+It uses specialized AI agents to generate questions, evaluate candidate answers, extract candidate information, and prepare final interview assessments for recruiters.
 
 ## Tech Stack
 
-### Backend
+**Backend**
 - Node.js
 - Express.js
 - JavaScript
 
-### Database
+**Database**
 - Supabase
 - PostgreSQL
 
-### AI
-- Google Gemini API
-- `@google/genai`
+**AI**
+- Ollama
+- Qwen3 4B (local open-source model; replacing Gemini)
 
-### Development & Testing
+**Other Tools**
+- React, Vite, TypeScript (frontend)
+- Brevo (invitation emails)
 - Postman
-- npm
+- Redis (planned)
 
----
+## How Cognivo Works
 
-## Core AI Components
+1. A recruiter creates an interview and invites a candidate through email.
+2. The candidate opens the invitation link and verifies their email.
+3. Cognivo starts the interview with an introductory question.
+4. AI agents generate questions based on the candidate's background, job requirements, and previous answers.
+5. The Evaluator Agent evaluates each answer and provides signals to guide the next question.
+6. When the interview is complete, the Final Assessment Agent generates an assessment.
+7. The recruiter can review the candidate's interview results and assessment.
 
-The interview system is divided into specialized AI agents.
+AI assessments are intended to support recruiters, not make hiring decisions automatically.
 
-### Question Agent
+## AI Agents
 
-The Question Agent generates the next interview question using the current interview context.
+Cognivo uses specialized agents, each responsible for a particular task.
 
-It considers information such as:
+### 1. Question Agent
 
-- Candidate introduction
-- Candidate projects
-- Candidate skills
+Generates the next interview question using:
+- Candidate introduction, projects, and skills
 - Job requirements
-- Current interview stage
-- Current topic
-- Current difficulty
+- Current interview stage and topic
 - Previous questions and answers
-- Evaluation signals
+- Previous evaluation signals
 
-The agent returns structured information describing the generated question, including its intent, topic, and difficulty where applicable.
+It returns a question along with its intent, topic, and difficulty.
 
----
+### 2. Evaluator Agent
 
-### Evaluator Agent
-
-The Evaluator Agent analyzes a candidate's answer to the current question.
-
-The evaluation can contain:
-
+Evaluates the candidate's answer and returns information such as:
 - Correctness
-- Concepts covered
-- Concepts missing
-- Need for follow-up
+- Concepts covered and missing
+- Demonstrated skills
+- Whether a follow-up is needed
 - Whether to move to another topic
 - Whether difficulty should increase
-- Current interview stage
+- Interview stage progression
 - Whether the interview should finish
-- Answer quality
 
-These evaluation signals are used by the interview workflow to determine how the interview should continue.
+### 3. Context Extractor Agent
 
----
+Processes the candidate's introductory answer and extracts:
+- Introduction
+- Projects
+- Skills
 
-### Context Extractor Agent
+This information is stored and used during the interview.
 
-At the beginning of the interview, the system may not yet have enough structured information about the candidate.
+### 4. Final Assessment Agent
 
-The Context Extractor processes the candidate's introductory response and extracts information such as:
+Generates an overall assessment using the candidate's information, job requirements, interview answers, and evaluations.
 
-```json
-{
-  "introduction": "...",
-  "projects": [],
-  "skills": []
-}
-```
+The assessment includes:
+- Technical score
+- Communication score
+- Problem-solving score
+- Eligibility score
+- Strengths
+- Weaknesses
+- Recommendation
 
-This context is stored and used by later questions.
-
----
-
-### Final Assessment Agent
-
-When the Evaluator Agent determines that the interview should finish, the Final Assessment Agent analyzes the interview as a whole.
-
-It uses:
-
-- Candidate context
-- Job requirements
-- Interview questions
-- Candidate answers
-- Evaluations
-
-The resulting assessment contains information such as:
-
-```json
-{
-  "technical_score": 0,
-  "communication_score": 0,
-  "problem_solving_score": 0,
-  "eligibility_score": 0,
-  "strengths": [],
-  "weaknesses": [],
-  "recommendation": ""
-}
-```
-
-The assessment is stored in the database for later use by the recruiter-facing application.
-
----
+The assessment helps recruiters review job-relevant evidence.
 
 ## Interview Engine
 
-The Interview Engine acts as the orchestration layer of the interview system.
-
-Instead of allowing individual AI agents to control the entire interview, the backend controls the workflow and calls the appropriate agent when required.
-
-Conceptually:
+The Interview Engine manages the interview workflow and coordinates the agents.
 
 ```text
 Candidate Answer
-      │
-      ▼
-Store Answer
-      │
-      ▼
-Evaluator Agent
-      │
-      ▼
-Store Evaluation
-      │
-      ▼
-Interview Engine
-      │
-      ├──── finish_interview = false
-      │              │
-      │              ▼
-      │       Question Agent
-      │              │
-      │              ▼
-      │       Store Next Question
-      │
-      └──── finish_interview = true
-                     │
-                     ▼
-             Final Assessment
-                     │
-                     ▼
-            Store Final Assessment
+       |
+       v
+   Store Answer
+       |
+       v
+  Evaluator Agent
+       |
+       v
+ Store Evaluation
+       |
+       v
+  Interview Engine
+       |
+       |----------------------|
+       |                      |
+       v                      v
+Continue Interview       Finish Interview
+       |                      |
+       v                      v
+ Question Agent        Final Assessment Agent
+       |                      |
+       v                      v
+ Store Next Question   Store Final Assessment
 ```
 
----
+The backend controls the workflow rather than allowing individual agents to manage the entire interview.
 
-## Backend Architecture
+## Backend Structure
 
-The backend follows a controller/service/model structure.
+The main backend structure is organized as follows:
 
 ```text
-src/
-│
-├── config/
-│   └── database.js
-│
-├── controllers/
-│   ├── interview.controller.js
-│   └── assessment.controller.js
-│
-├── models/
-│   ├── candidate.model.js
-│   ├── interview.model.js
-│   ├── questionAnswer.model.js
-│   ├── evaluations.model.js
-│   └── assessment.model.js
-│
-├── routers/
-│   └── interview.routes.js
-│
-├── services/
-│   │
-│   ├── InterviewAgents/
-│   │   ├── questionAgent.js
-│   │   ├── evaluatorAgent.js
-│   │   └── contextExtractorAgent.js
-│   │
-│   ├── AgentPrompts/
-│   │   ├── questionAgent.prompt.js
-│   │   ├── evaluatorAgent.prompt.js
-│   │   └── assessmentAgent.prompt.js
-│   │
-│   ├── Assessment/
-│   │   └── assessmentAgent.js
-│   │
-│   └── Interview/
-│       └── interviewEngine.js
-│
-├── utils/
-│
-├── app.js
-└── index.js
+backend/
+└── src/
+    ├── config/
+    │   └── database.js
+    │
+    ├── controllers/
+    ├── models/
+    ├── routers/
+    │
+    ├── services/
+    │   ├── InterviewAgents/
+    │   ├── AgentsPrompts/
+    │   ├── Assessment/
+    │   ├── Interview/
+    │   └── ollamaService.js
+    │
+    ├── middleware/
+    ├── utils/
+    ├── app.js
+    └── index.js
 ```
 
-> The exact folder capitalization may differ in the repository. Import paths should match the actual project structure.
+**What these folders do:**
 
----
+- `config/` — Database and application configuration.
+- `controllers/` — Handles incoming API requests.
+- `models/` — Contains database operations.
+- `routers/` — Defines API routes.
+- `services/` — Contains AI agents and interview business logic.
+- `middleware/` — Handles authentication and request processing.
+- `utils/` — Contains reusable helper functions.
+
+The exact files may change as the project develops.
 
 ## Database
 
-Supabase PostgreSQL is used for persistent storage.
+Cognivo uses Supabase with PostgreSQL.
 
-The backend stores information related to:
-
-- Candidates
-- Interviews / job requirements
+The database stores:
+- Recruiter profiles
+- Candidate information
+- Interviews and job requirements
+- Interview invitations
 - Interview sessions
 - Questions and answers
 - Individual answer evaluations
 - Final assessments
 
-Supabase is accessed through `@supabase/supabase-js`.
-
----
-
-## API Flow
-
-The intended public interview API is kept small.
+## Main Interview APIs
 
 ### Start Interview
 
@@ -262,19 +182,7 @@ The intended public interview API is kept small.
 POST /api/interview/start
 ```
 
-Starts the interview and generates the initial question.
-
-Example development/testing body:
-
-```json
-{
-  "session_id": "SESSION_ID",
-  "candidate_id": "CANDIDATE_ID",
-  "interview_id": "INTERVIEW_ID"
-}
-```
-
----
+Starts an interview and returns the first question.
 
 ### Submit Answer
 
@@ -282,29 +190,30 @@ Example development/testing body:
 POST /api/interview/answer
 ```
 
-Submits the candidate's answer.
+Submits the candidate's answer. The backend stores and evaluates it, then either returns the next question or completes the interview and generates the final assessment.
 
-The final architecture is intended to allow this request to trigger the remaining interview processing internally:
+## AI Model Integration
+
+Cognivo initially used the Google Gemini API.
+
+The project is transitioning to **Qwen3 4B through Ollama**, allowing the model to run locally without paying for an external API.
+
+Ollama provides the connection between the Node.js backend and the locally running model.
 
 ```text
-Submit Answer
-→ Store Answer
-→ Evaluate Answer
-→ Continue Interview
-→ Return Next Question
-
-OR
-
-Submit Answer
-→ Store Answer
-→ Evaluate Answer
-→ Finish Interview
-→ Generate Final Assessment
+AI Agent
+   |
+   v
+ollamaService.js
+   |
+   v
+Ollama
+   |
+   v
+Qwen3 4B
 ```
 
-During development, some of these operations may temporarily be exposed through separate routes for easier Postman testing.
-
----
+The shared Ollama service allows multiple agents to use the same model connection.
 
 ## Running Locally
 
@@ -312,7 +221,7 @@ During development, some of these operations may temporarily be exposed through 
 
 ```bash
 git clone <repository-url>
-cd <repository-folder>
+cd <repository-folder>/backend
 ```
 
 ### 2. Install dependencies
@@ -323,26 +232,27 @@ npm install
 
 ### 3. Configure environment variables
 
-Create a `.env` file in the backend project.
+Create a `.env` file in the backend folder.
 
-Example:
+Add the required Supabase and email-service credentials using the variable names configured in the project.
 
-```env
-PORT=8000
+### 4. Install and run Ollama
 
-SUPABASE_URL=your_supabase_url
-SUPABASE_PUBLISHABLE_KEY=your_supabase_key
+Download Ollama from:
 
-GEMINI_API_KEY=your_gemini_api_key
+https://ollama.com/download
+
+Pull the model if it is not already installed:
+
+```bash
+ollama pull qwen3:4b-instruct
 ```
 
-Use the environment variable names configured in the actual project if they differ from the example above.
+Make sure the Ollama service is running before starting the backend.
 
-**Never commit your `.env` file or API keys to GitHub.**
+### 5. Start the backend
 
-### 4. Start the backend
-
-Depending on the scripts configured in `package.json`:
+Depending on the scripts in `package.json`:
 
 ```bash
 npm run dev
@@ -354,78 +264,55 @@ or:
 npm start
 ```
 
----
-
-## Testing
-
-The current backend can be tested without a frontend using Postman.
-
-A typical development test is:
-
-```text
-Create/use test database records
-        ↓
-Start interview
-        ↓
-Receive generated question
-        ↓
-Submit candidate answer
-        ↓
-Generate/store evaluation
-        ↓
-Generate next question
-        ↓
-Repeat
-        ↓
-Interview finishes
-        ↓
-Generate final assessment
-```
-
-Test candidates, interview sessions, and job requirements can be inserted manually into Supabase while authentication and recruiter-management functionality are still under development.
-
----
-
 ## Current Development Status
 
 ### Implemented
 
-- Node.js/Express backend
+- Node.js and Express backend
 - Supabase/PostgreSQL integration
-- Candidate context storage
-- Job-requirement-based interview context
-- AI Question Agent
-- AI Evaluator Agent
-- AI Context Extractor Agent
-- AI Final Assessment Agent
-- Dynamic question generation
-- Answer evaluation
-- Interview stage/topic progression
-- Difficulty adjustment signals
-- Interview completion detection
+- Recruiter authentication
+- Candidate invitation and email verification
+- Interview creation and invitation workflow
+- Candidate interview interface
+- Text-based interview flow
+- Browser-based speech-to-text and text-to-speech
+- Candidate context extraction
+- AI question generation
+- AI answer evaluation
+- Dynamic interview progression
+- Interview stages and difficulty adjustment
 - Final assessment generation
-- Interview Engine/orchestration
-- Postman-based backend testing
-
-### Not Yet Implemented / Planned
-
-- Frontend
-- Complete authentication and authorization
 - Recruiter dashboard
-- Candidate dashboard/interface
-- Recruiter job/interview creation workflow
-- Redis caching/performance optimization
-- Production deployment
-- Additional production-level validation and security
-- Real-time interview UX improvements
+- Interview Engine
+- Ollama integration in progress
+- Local Qwen3 4B model testing
 
----
+### Planned Improvements
+
+**Regular improvements**
+
+- Display generated questions one word at a time to create a smoother, more responsive experience.
+- Redis caching to reduce repeated database operations and improve performance.
+- Allow recruiters to view interview reports and assessments for invited candidates.
+- Google login.
+- Screen recording during interviews.
+- Camera recording during interviews.
+
+**Advanced improvements (may require paid services or additional infrastructure)**
+
+- More natural and reliable text-to-speech.
+- Reduce AI response time when generating questions and evaluating answers.
+- Improve agent intelligence so questions follow the interview stage more accurately and adapt better to the information gathered.
 
 ## Security
 
-Environment variables and credentials must never be committed to the repository.
+- Never commit `.env` files or API keys.
+- Keep authentication and authorization checks on protected routes.
+- Validate incoming API requests.
+- Avoid exposing candidate information to unauthorized users.
+- Rotate any API keys that have been exposed.
 
-Ensure `.gitignore` contains:
+Ensure `.gitignore` includes:
 
 ```gitignore
 node_modules/
@@ -433,31 +320,8 @@ node_modules/
 .env.*
 ```
 
-If an API key has previously been committed, removing it from the current file is not sufficient. Revoke/rotate the exposed key.
-
----
-
-## Future Improvements
-
-Planned improvements may include:
-
-- Redis caching
-- Reduced AI response latency
-- Authentication and authorization
-- Recruiter and candidate interfaces
-- Automated interview/session creation
-- Better error handling and validation
-- Rate limiting
-- Production logging
-- Deployment
-- Voice-based interviews
-- Interview transcripts
-- Additional interview analytics
-
----
-
 ## Disclaimer
 
-AI-generated interview evaluations and assessments are intended to assist recruiters by organizing and summarizing job-relevant interview evidence.
+Cognivo's AI-generated evaluations and assessments are intended to assist recruiters by organizing and summarizing job-relevant interview evidence.
 
-The system should not make autonomous employment decisions. Final hiring decisions should remain with the responsible human recruiter or hiring team.
+Final hiring decisions must remain with human recruiters or the hiring team.

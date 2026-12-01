@@ -16,13 +16,11 @@ It uses specialized AI agents to generate questions, evaluate candidate answers,
 - PostgreSQL
 
 **AI**
-- Ollama
-- Qwen3 4B (local open-source model; replacing Gemini)
+- Gemini 3.5 flash
 
 **Other Tools**
 - React, Vite, TypeScript (frontend)
 - Brevo (invitation emails)
-- Postman
 - Redis (planned)
 
 ## How Cognivo Works
@@ -46,8 +44,7 @@ Cognivo uses specialized agents, each responsible for a particular task.
 Generates the next interview question using:
 - Candidate introduction, projects, and skills
 - Job requirements
-- Current interview stage and topic
-- Previous questions and answers
+- Current interview stage
 - Previous evaluation signals
 
 It returns a question along with its intent, topic, and difficulty.
@@ -121,44 +118,6 @@ Continue Interview       Finish Interview
 
 The backend controls the workflow rather than allowing individual agents to manage the entire interview.
 
-## Backend Structure
-
-The main backend structure is organized as follows:
-
-```text
-backend/
-└── src/
-    ├── config/
-    │   └── database.js
-    │
-    ├── controllers/
-    ├── models/
-    ├── routers/
-    │
-    ├── services/
-    │   ├── InterviewAgents/
-    │   ├── AgentsPrompts/
-    │   ├── Assessment/
-    │   ├── Interview/
-    │   └── ollamaService.js
-    │
-    ├── middleware/
-    ├── utils/
-    ├── app.js
-    └── index.js
-```
-
-**What these folders do:**
-
-- `config/` — Database and application configuration.
-- `controllers/` — Handles incoming API requests.
-- `models/` — Contains database operations.
-- `routers/` — Defines API routes.
-- `services/` — Contains AI agents and interview business logic.
-- `middleware/` — Handles authentication and request processing.
-- `utils/` — Contains reusable helper functions.
-
-The exact files may change as the project develops.
 
 ## Database
 
@@ -268,20 +227,12 @@ npm start
 
 ### Implemented
 
-- Node.js and Express backend
-- Supabase/PostgreSQL integration
 - Recruiter authentication
 - Candidate invitation and email verification
 - Interview creation and invitation workflow
-- Candidate interview interface
 - Text-based interview flow
 - Browser-based speech-to-text and text-to-speech
-- Candidate context extraction
-- AI question generation
-- AI answer evaluation
 - Dynamic interview progression
-- Interview stages and difficulty adjustment
-- Final assessment generation
 - Recruiter dashboard
 - Interview Engine
 - Ollama integration in progress
